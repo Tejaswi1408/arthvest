@@ -53,7 +53,7 @@ class JsonDocument {
 
   final KeyValueStore _store;
   final String key;
-  Future<void> _lastWrite = Future.value();
+  Future<void>? _lastWrite;
 
   /// The stored JSON, or null when nothing is stored or it cannot be decoded
   /// (a corrupt document is reported and treated as absent rather than
@@ -71,9 +71,12 @@ class JsonDocument {
 
   Future<void> save(Object json) {
     final encoded = jsonEncode(json);
-    final write = _lastWrite
-        .catchError((Object _) {})
-        .then((_) => _store.write(key, encoded));
+    final previous = _lastWrite;
+    final write = previous == null
+        ? _store.write(key, encoded)
+        : previous
+              .catchError((Object _) {})
+              .then((_) => _store.write(key, encoded));
     _lastWrite = write;
     return write;
   }
