@@ -57,14 +57,24 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
                 child: _SortBar(sorter: _sorter, count: holdings.length),
               ),
               const SliverToBoxAdapter(child: Divider()),
-              SliverList.separated(
+              SliverList.builder(
                 itemCount: holdings.length,
-                separatorBuilder: (_, _) => const Divider(indent: 16),
+                // Lazy lists match children by index unless told otherwise.
+                // Resolving keys keeps each row's state (e.g. an in-flight
+                // flash) with its stock when a re-sort moves it.
+                findChildIndexCallback: (key) {
+                  final symbol = (key as ValueKey<String>).value;
+                  final index = holdings.indexWhere((h) => h.symbol == symbol);
+                  return index < 0 ? null : index;
+                },
                 itemBuilder: (context, index) {
                   final holding = holdings[index];
-                  return _HoldingRow(
+                  return Column(
                     key: ValueKey(holding.symbol),
-                    holding: holding,
+                    children: [
+                      if (index > 0) const Divider(indent: 16),
+                      _HoldingRow(holding: holding),
+                    ],
                   );
                 },
               ),
@@ -270,7 +280,7 @@ class _SortBar extends StatelessWidget {
 /// One holding. Static facts (qty, avg) come from [holding]; LTP, value and
 /// P&L come from the live quote and rebuild on its ticks only.
 class _HoldingRow extends StatelessWidget {
-  const _HoldingRow({super.key, required this.holding});
+  const _HoldingRow({required this.holding});
 
   final Holding holding;
 
