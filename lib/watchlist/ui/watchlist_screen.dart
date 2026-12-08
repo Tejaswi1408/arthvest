@@ -219,6 +219,9 @@ class _WatchlistTabs extends StatelessWidget {
   }
 }
 
+const double _handleWidth = 40;
+const double _menuWidth = 40;
+
 class _WatchlistBody extends StatelessWidget {
   const _WatchlistBody({super.key, required this.list, required this.onRemove});
 
@@ -231,7 +234,7 @@ class _WatchlistBody extends StatelessWidget {
     final theme = Theme.of(context);
     return Column(
       children: [
-        const QuoteHeader(leading: 32),
+        const QuoteHeader(leading: _handleWidth, trailing: _menuWidth),
         const Divider(),
         Expanded(
           child: ReorderableListView.builder(
@@ -263,21 +266,25 @@ class _WatchlistBody extends StatelessWidget {
                     leading: ReorderableDragStartListener(
                       index: index,
                       child: const SizedBox(
-                        width: 40,
+                        width: _handleWidth,
                         height: QuoteColumns.height,
                         child: Icon(Icons.drag_indicator, size: 20),
                       ),
                     ),
-                    trailing: PopupMenuButton<String>(
-                      tooltip: 'More',
-                      icon: const Icon(Icons.more_vert, size: 20),
-                      onSelected: (_) => onRemove(symbol),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(
-                          value: 'remove',
-                          child: Text('Remove from watchlist'),
-                        ),
-                      ],
+                    trailing: SizedBox(
+                      width: _menuWidth,
+                      child: PopupMenuButton<String>(
+                        tooltip: 'More',
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.more_vert, size: 20),
+                        onSelected: (_) => onRemove(symbol),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'remove',
+                            child: Text('Remove from watchlist'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

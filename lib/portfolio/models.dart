@@ -152,8 +152,9 @@ class Portfolio {
 
     switch (order.side) {
       case OrderSide.buy:
-        if (order.value > cash)
+        if (order.value > cash) {
           throw StateError('Insufficient cash for $order');
+        }
         cashAfter = cash - order.value;
         next[order.symbol] = Holding(
           symbol: order.symbol,

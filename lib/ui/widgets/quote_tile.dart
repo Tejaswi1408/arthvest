@@ -14,10 +14,13 @@ abstract final class QuoteColumns {
 
 /// Dense header for a list of [QuoteTile]s.
 class QuoteHeader extends StatelessWidget {
-  const QuoteHeader({super.key, this.leading = 0});
+  const QuoteHeader({super.key, this.leading, this.trailing});
 
-  /// Extra left inset, e.g. to clear a drag handle.
-  final double leading;
+  /// Width of the rows' leading widget (e.g. a drag handle), if any.
+  final double? leading;
+
+  /// Width of the rows' trailing widget (e.g. a menu button), if any.
+  final double? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +29,9 @@ class QuoteHeader extends StatelessWidget {
       letterSpacing: 0.6,
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(16 + leading, 8, 16, 6),
+      // Mirrors QuoteTile: 16 px gutters unless a leading/trailing widget
+      // takes that place.
+      padding: EdgeInsets.fromLTRB(leading ?? 16, 8, trailing ?? 16, 6),
       child: Row(
         children: [
           Expanded(child: Text('SYMBOL', style: style)),
