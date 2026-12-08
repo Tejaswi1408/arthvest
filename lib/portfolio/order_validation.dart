@@ -17,7 +17,10 @@ abstract final class OrderValidation {
       return (quantity: null, error: 'Quantity cannot be negative');
     }
     if (input != '.' && RegExp(r'^\d*\.\d*$').hasMatch(input)) {
-      return (quantity: null, error: 'Quantity must be a whole number of shares');
+      return (
+        quantity: null,
+        error: 'Quantity must be a whole number of shares',
+      );
     }
     if (!RegExp(r'^\d+$').hasMatch(input)) {
       return (quantity: null, error: 'Enter digits only');

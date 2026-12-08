@@ -152,7 +152,8 @@ class Portfolio {
 
     switch (order.side) {
       case OrderSide.buy:
-        if (order.value > cash) throw StateError('Insufficient cash for $order');
+        if (order.value > cash)
+          throw StateError('Insufficient cash for $order');
         cashAfter = cash - order.value;
         next[order.symbol] = Holding(
           symbol: order.symbol,
@@ -197,7 +198,9 @@ class Portfolio {
     final cash = json['cashPaise'];
     final rawHoldings = json['holdings'];
     final rawOrders = json['orders'];
-    if (cash is! int || rawHoldings is! List<Object?> || rawOrders is! List<Object?>) {
+    if (cash is! int ||
+        rawHoldings is! List<Object?> ||
+        rawOrders is! List<Object?>) {
       return null;
     }
     final holdings = [for (final raw in rawHoldings) ?Holding.tryFromJson(raw)];

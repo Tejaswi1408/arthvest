@@ -100,7 +100,10 @@ void main() {
 
   group('RandomWalkPriceModel', () {
     test('stays on tick size and inside circuit band', () {
-      final model = RandomWalkPriceModel(random: Random(7), volatilityPerTick: 0.05);
+      final model = RandomWalkPriceModel(
+        random: Random(7),
+        volatilityPerTick: 0.05,
+      );
       const reference = 128540;
       var price = reference;
       for (var i = 0; i < 10000; i++) {

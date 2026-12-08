@@ -21,12 +21,18 @@ void main() {
       expect(Money.tryParse('-3'), const Money(-300));
       expect(Money.tryParse('1.234'), isNull);
       expect(Money.tryParse('abc'), isNull);
-      expect(Money.tryParse(const Money(-1205).toPlainString()), const Money(-1205));
+      expect(
+        Money.tryParse(const Money(-1205).toPlainString()),
+        const Money(-1205),
+      );
     });
 
     test('has no floating point drift where doubles would', () {
       // 0.1 + 0.2 != 0.3 with doubles.
-      expect(Money.tryParse('0.1')! + Money.tryParse('0.2')!, Money.tryParse('0.3'));
+      expect(
+        Money.tryParse('0.1')! + Money.tryParse('0.2')!,
+        Money.tryParse('0.3'),
+      );
       // 3 × 1285.45 summed a thousand times stays exact.
       var total = Money.zero;
       for (var i = 0; i < 1000; i++) {
@@ -58,8 +64,14 @@ void main() {
   group('Percent', () {
     test('ratio rounds to basis points', () {
       expect(Percent.ratio(const Money(1), const Money(3)).format(), '+33.33%');
-      expect(Percent.ratio(const Money(-2), const Money(3)).format(), '-66.67%');
-      expect(Percent.ratio(const Money(5), const Money(128540)).format(), '0.00%');
+      expect(
+        Percent.ratio(const Money(-2), const Money(3)).format(),
+        '-66.67%',
+      );
+      expect(
+        Percent.ratio(const Money(5), const Money(128540)).format(),
+        '0.00%',
+      );
       expect(Percent.ratio(const Money(100), Money.zero), Percent.zero);
     });
   });

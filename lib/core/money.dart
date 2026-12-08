@@ -17,7 +17,8 @@ class Money implements Comparable<Money> {
   /// Parses a plain decimal string such as `"1285.4"` or `"-0.05"` exactly,
   /// without going through `double`. Returns null for anything else.
   static Money? tryParse(String input) {
-    final match = RegExp(r'^(-)?(\d+)(?:\.(\d{1,2}))?$').firstMatch(input.trim());
+    final match = RegExp(r'^(-)?(\d+)(?:\.(\d{1,2}))?$')
+        .firstMatch(input.trim());
     if (match == null) return null;
     final rupees = int.parse(match.group(2)!);
     final fraction = (match.group(3) ?? '').padRight(2, '0');

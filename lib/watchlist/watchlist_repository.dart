@@ -23,9 +23,7 @@ class WatchlistRepository {
     if (rawLists is! List<Object?>) return null;
     final selected = json['selectedId'];
     return WatchlistSnapshot(
-      watchlists: [
-        for (final raw in rawLists) ?Watchlist.tryFromJson(raw),
-      ],
+      watchlists: [for (final raw in rawLists) ?Watchlist.tryFromJson(raw)],
       selectedId: selected is String ? selected : null,
     );
   }

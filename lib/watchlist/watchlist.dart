@@ -5,8 +5,11 @@ import '../core/stocks.dart';
 /// A named, ordered list of unique symbols.
 @immutable
 class Watchlist {
-  Watchlist({required this.id, required this.name, List<String> symbols = const []})
-    : symbols = List.unmodifiable(symbols);
+  Watchlist({
+    required this.id,
+    required this.name,
+    List<String> symbols = const [],
+  }) : symbols = List.unmodifiable(symbols);
 
   final String id;
   final String name;

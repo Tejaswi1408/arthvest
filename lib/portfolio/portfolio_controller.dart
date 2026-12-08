@@ -132,7 +132,9 @@ class PortfolioController extends ChangeNotifier {
   }
 
   String _newOrderId() {
-    final stamp = _clock().millisecondsSinceEpoch.toRadixString(36).toUpperCase();
+    final stamp = _clock().millisecondsSinceEpoch
+        .toRadixString(36)
+        .toUpperCase();
     return 'ORD-$stamp-${_orderCounter++}';
   }
 }

@@ -37,24 +37,35 @@ void main() {
     expect(restarted.selected!.symbols, ['ICICIBANK', 'AXISBANK', 'HDFCBANK']);
   });
 
-  test('deleting the selected list selects a neighbour; deleting all persists', () async {
-    final c = await launch();
-    final first = c.watchlists.first.id;
-    final second = c.create('Two');
-    c.delete(second);
-    expect(c.selected!.id, first);
-    c.delete(first);
-    expect(c.selected, isNull);
-    await pumpEventQueue();
+  test(
+    'deleting the selected list selects a neighbour; deleting all persists',
+    () async {
+      final c = await launch();
+      final first = c.watchlists.first.id;
+      final second = c.create('Two');
+      c.delete(second);
+      expect(c.selected!.id, first);
+      c.delete(first);
+      expect(c.selected, isNull);
+      await pumpEventQueue();
 
-    final restarted = await launch();
-    expect(restarted.watchlists, isEmpty, reason: 'must not re-seed defaults');
-  });
+      final restarted = await launch();
+      expect(
+        restarted.watchlists,
+        isEmpty,
+        reason: 'must not re-seed defaults',
+      );
+    },
+  );
 
   test('name validation', () async {
     final c = await launch();
     expect(c.validateName('  '), isNotNull);
-    expect(c.validateName('favourites'), isNotNull, reason: 'case-insensitive clash');
+    expect(
+      c.validateName('favourites'),
+      isNotNull,
+      reason: 'case-insensitive clash',
+    );
     expect(c.validateName('x' * 25), isNotNull);
     expect(c.validateName('Tech'), isNull);
     expect(() => c.create(''), throwsArgumentError);
@@ -90,8 +101,7 @@ void main() {
   });
 
   test('unknown symbols in storage are dropped', () async {
-    storage.values['watchlists.v1'] =
-        '{"selectedId":"a","watchlists":[{"id":"a","name":"A","symbols":["TCS","NOPE","TCS"]}]}';
+    storage.values['watchlists.v1'] = '{"selectedId":"a","watchlists":[{"id":"a","name":"A","symbols":["TCS","NOPE","TCS"]}]}';
     final c = await launch();
     expect(c.selected!.symbols, ['TCS']);
   });
