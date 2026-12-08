@@ -13,7 +13,12 @@ class WatchlistController extends ChangeNotifier {
 
   static const int maxNameLength = 24;
   static const String defaultName = 'Favourites';
-  static const List<String> defaultSymbols = ['RELIANCE', 'TCS', 'INFY', 'HDFCBANK'];
+  static const List<String> defaultSymbols = [
+    'RELIANCE',
+    'TCS',
+    'INFY',
+    'HDFCBANK',
+  ];
 
   final WatchlistRepository _repository;
   List<Watchlist> _watchlists = const [];
@@ -68,7 +73,8 @@ class WatchlistController extends ChangeNotifier {
       return 'Keep it under $maxNameLength characters';
     }
     final clash = _watchlists.any(
-      (w) => w.id != excludingId && w.name.toLowerCase() == trimmed.toLowerCase(),
+      (w) =>
+          w.id != excludingId && w.name.toLowerCase() == trimmed.toLowerCase(),
     );
     return clash ? 'A watchlist with this name already exists' : null;
   }
@@ -116,6 +122,17 @@ class WatchlistController extends ChangeNotifier {
 
   void removeSymbol(String id, String symbol) {
     _update(id, (w) => w.copyWith(symbols: [...w.symbols]..remove(symbol)));
+  }
+
+  /// Re-inserts [symbol] at [index] (used to undo a removal).
+  void insertSymbol(String id, String symbol, int index) {
+    if (!StockCatalog.contains(symbol)) return;
+    _update(id, (w) {
+      if (w.symbols.contains(symbol)) return w;
+      final symbols = [...w.symbols]
+        ..insert(index.clamp(0, w.symbols.length), symbol);
+      return w.copyWith(symbols: symbols);
+    });
   }
 
   /// Moves the stock at [from] so it ends up at index [to].
