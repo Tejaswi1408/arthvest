@@ -83,7 +83,55 @@ class _ArthvestAppState extends State<ArthvestApp> {
         title: 'Arthvest',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark(),
+        builder: (context, child) => _ResponsiveFrame(child: child!),
         home: const HomeShell(),
+      ),
+    );
+  }
+}
+
+/// On wide screens (web, desktop, tablets) keeps the app in a centered,
+/// phone-width column instead of stretching rows edge to edge, which would
+/// push prices far away from their symbols. Phones are unaffected.
+class _ResponsiveFrame extends StatelessWidget {
+  const _ResponsiveFrame({required this.child});
+
+  static const double maxContentWidth = 560;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (width <= maxContentWidth) return child;
+
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: Color.alphaBlend(
+        Colors.black.withValues(alpha: 0.35),
+        scheme.surface,
+      ),
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.symmetric(
+              vertical: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: maxContentWidth),
+            // Report the framed width so sheets and dialogs size to the
+            // column rather than to the whole window.
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                size: Size(maxContentWidth, MediaQuery.sizeOf(context).height),
+              ),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }
