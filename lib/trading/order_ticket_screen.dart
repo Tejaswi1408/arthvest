@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -72,6 +74,9 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     if (!mounted) return;
     switch (result) {
       case OrderFilled():
+        // Physical confirmation on devices; a no-op where unsupported.
+        // Fire-and-forget: navigation must never wait on the vibration.
+        unawaited(HapticFeedback.mediumImpact());
         await Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
             builder: (_) => OrderConfirmationScreen(result: result),
@@ -102,44 +107,37 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${_side.label} $_symbol')),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                children: [
-                  _InstrumentHeader(symbol: _symbol, onChanged: _changeSymbol),
-                  const SizedBox(height: 16),
-                  SegmentedButton<OrderSide>(
-                    segments: const [
-                      ButtonSegment(value: OrderSide.buy, label: Text('BUY')),
-                      ButtonSegment(value: OrderSide.sell, label: Text('SELL')),
-                    ],
-                    selected: {_side},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (s) => _changeSide(s.single),
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: sideColor.withValues(
-                        alpha: 0.22,
-                      ),
-                      selectedForegroundColor: sideColor,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Everything below depends on the live price and wallet.
-                  _LiveOrderBody(
-                    key: ValueKey(_symbol),
-                    symbol: _symbol,
-                    side: _side,
-                    quantity: _quantity,
-                    quantityTouched: _quantityTouched,
-                    submitError: _submitError,
-                    onSubmit: _submit,
-                  ),
+        // Everything inside depends on the live price and wallet; the static
+        // header is passed in so it is not rebuilt on every tick.
+        child: _LiveOrderBody(
+          key: ValueKey(_symbol),
+          symbol: _symbol,
+          side: _side,
+          quantity: _quantity,
+          quantityTouched: _quantityTouched,
+          submitError: _submitError,
+          onSubmit: _submit,
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _InstrumentHeader(symbol: _symbol, onChanged: _changeSymbol),
+              const SizedBox(height: 16),
+              SegmentedButton<OrderSide>(
+                segments: const [
+                  ButtonSegment(value: OrderSide.buy, label: Text('BUY')),
+                  ButtonSegment(value: OrderSide.sell, label: Text('SELL')),
                 ],
+                selected: {_side},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) => _changeSide(s.single),
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: sideColor.withValues(alpha: 0.22),
+                  selectedForegroundColor: sideColor,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -232,6 +230,7 @@ class _LiveOrderBody extends StatelessWidget {
     required this.quantityTouched,
     required this.submitError,
     required this.onSubmit,
+    required this.header,
   });
 
   final String symbol;
@@ -240,6 +239,7 @@ class _LiveOrderBody extends StatelessWidget {
   final bool quantityTouched;
   final String? submitError;
   final Future<void> Function(int quantity) onSubmit;
+  final Widget header;
 
   @override
   Widget build(BuildContext context) {
@@ -277,85 +277,114 @@ class _LiveOrderBody extends StatelessWidget {
                 fundsError == null &&
                 !portfolioController.isSubmitting;
 
+            final submitButton = FilledButton(
+              onPressed: canSubmit ? () => onSubmit(qty) : null,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                backgroundColor: side == OrderSide.buy
+                    ? AppColors.gain
+                    : AppColors.loss,
+                foregroundColor: Colors.white,
+              ),
+              child: portfolioController.isSubmitting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      qty == null
+                          ? side.label.toUpperCase()
+                          : '${side.label.toUpperCase()} $qty $symbol · ${orderValue.format()}',
+                      style: numeric(null, weight: FontWeight.w700),
+                    ),
+            );
+
+            // The form scrolls; the action bar stays pinned at the bottom
+            // (and rides above the keyboard), so submit is always reachable.
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: quantity,
-                  autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    signed: true,
-                    decimal: true,
-                  ),
-                  inputFormatters: [LengthLimitingTextInputFormatter(12)],
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => canSubmit ? onSubmit(qty) : null,
-                  style: numeric(theme.textTheme.titleMedium),
-                  decoration: InputDecoration(
-                    labelText: 'Quantity (shares)',
-                    border: const OutlineInputBorder(),
-                    errorText: quantityError,
-                    helperText: side == OrderSide.buy
-                        ? 'Max affordable at LTP: ${groupIndian(maxQty)}'
-                        : 'You hold ${groupIndian(held)}',
-                    suffixIcon: maxQty > 0
-                        ? TextButton(
-                            onPressed: () => quantity.text =
-                                '${maxQty.clamp(1, OrderValidation.maxQuantity)}',
-                            child: const Text('MAX'),
-                          )
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _SummaryCard(
-                  rows: [
-                    ('Market price (LTP)', quote.ltp.format()),
-                    ('Order value', qty == null ? '—' : orderValue.format()),
-                    ('Available balance', portfolio.cash.format()),
-                    if (side == OrderSide.buy)
-                      (
-                        'Balance after order',
-                        qty == null || fundsError != null
-                            ? '—'
-                            : (portfolio.cash - orderValue).format(),
-                      )
-                    else
-                      ('Shares held', groupIndian(held)),
-                  ],
-                ),
-                if ((fundsError ?? submitError) case final error?) ...[
-                  const SizedBox(height: 12),
-                  _InlineError(message: error),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  'Market order · fills at the LTP at the moment you submit.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: canSubmit ? () => onSubmit(qty) : null,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    backgroundColor: side == OrderSide.buy
-                        ? AppColors.gain
-                        : AppColors.loss,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: portfolioController.isSubmitting
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          qty == null
-                              ? side.label.toUpperCase()
-                              : '${side.label.toUpperCase()} $qty $symbol · ${orderValue.format()}',
-                          style: numeric(null, weight: FontWeight.w700),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    children: [
+                      header,
+                      TextField(
+                        controller: quantity,
+                        autofocus: true,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          signed: true,
+                          decimal: true,
                         ),
+                        inputFormatters: [LengthLimitingTextInputFormatter(12)],
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => canSubmit ? onSubmit(qty) : null,
+                        style: numeric(theme.textTheme.titleMedium),
+                        decoration: InputDecoration(
+                          labelText: 'Quantity (shares)',
+                          border: const OutlineInputBorder(),
+                          errorText: quantityError,
+                          helperText: side == OrderSide.buy
+                              ? 'Max affordable at LTP: ${groupIndian(maxQty)}'
+                              : 'You hold ${groupIndian(held)}',
+                          suffixIcon: maxQty > 0
+                              ? TextButton(
+                                  onPressed: () => quantity.text =
+                                      '${maxQty.clamp(1, OrderValidation.maxQuantity)}',
+                                  child: const Text('MAX'),
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _SummaryCard(
+                        rows: [
+                          ('Market price (LTP)', quote.ltp.format()),
+                          (
+                            'Order value',
+                            qty == null ? '—' : orderValue.format(),
+                          ),
+                          ('Available balance', portfolio.cash.format()),
+                          if (side == OrderSide.buy)
+                            (
+                              'Balance after order',
+                              qty == null || fundsError != null
+                                  ? '—'
+                                  : (portfolio.cash - orderValue).format(),
+                            )
+                          else
+                            ('Shares held', groupIndian(held)),
+                        ],
+                      ),
+                      if ((fundsError ?? submitError) case final error?) ...[
+                        const SizedBox(height: 12),
+                        _InlineError(message: error),
+                      ],
+                      const SizedBox(height: 12),
+                      Text(
+                        'Market order · fills at the LTP at the moment you submit.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainer,
+                    border: Border(
+                      top: BorderSide(
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: 0.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: submitButton,
+                  ),
                 ),
               ],
             );
