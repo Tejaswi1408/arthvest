@@ -1,11 +1,11 @@
 {
-    "name": "arthvest",
-    "short_name": "arthvest",
+    "name": "Arthvest",
+    "short_name": "Arthvest",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#111316",
+    "theme_color": "#111316",
+    "description": "Simulated NSE trading app: live mock market feed, watchlists, buy/sell orders and holdings with live P&L.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
