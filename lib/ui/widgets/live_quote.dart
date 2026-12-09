@@ -39,7 +39,9 @@ class TickFlash extends StatefulWidget {
   final Widget child;
   final BorderRadius borderRadius;
 
-  static const Duration duration = Duration(milliseconds: 500);
+  /// Long enough to register at a glance at normal tick rates; at stress
+  /// rates each new tick simply restarts it.
+  static const Duration duration = Duration(milliseconds: 700);
 
   @override
   State<TickFlash> createState() => _TickFlashState();
