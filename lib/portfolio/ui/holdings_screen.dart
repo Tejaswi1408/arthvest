@@ -56,6 +56,7 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
               SliverToBoxAdapter(
                 child: _SortBar(sorter: _sorter, count: holdings.length),
               ),
+              const SliverToBoxAdapter(child: _HoldingsHeader()),
               const SliverToBoxAdapter(child: Divider()),
               SliverList.builder(
                 itemCount: holdings.length,
@@ -261,6 +262,11 @@ class _SortBar extends StatelessWidget {
                           field == sorter.field
                               ? '${field.label} ${sorter.descending ? '↓' : '↑'}'
                               : field.label,
+                          // Arrows mean nothing to a screen reader; say it.
+                          semanticsLabel: field == sorter.field
+                              ? 'Sorted by ${field.label}, '
+                                    '${_directionLabel(field, sorter.descending)}'
+                              : 'Sort by ${field.label}',
                         ),
                         selected: field == sorter.field,
                         onSelected: (_) => sorter.sortBy(field),
@@ -271,6 +277,41 @@ class _SortBar extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+String _directionLabel(HoldingSortField field, bool descending) =>
+    field == HoldingSortField.symbol
+    ? (descending ? 'Z to A' : 'A to Z')
+    : (descending ? 'highest first' : 'lowest first');
+
+/// Two-line column labels matching [_HoldingRow]'s layout (same flex
+/// factors and padding), so each figure in a row has a name.
+class _HoldingsHeader extends StatelessWidget {
+  const _HoldingsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      letterSpacing: 0.6,
+      height: 1.4,
+    );
+    Widget cell(String text, int flex, TextAlign align) => Expanded(
+      flex: flex,
+      child: Text(text, style: style, textAlign: align),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          cell('SYMBOL\nQTY · AVG', 5, TextAlign.left),
+          cell('LTP\nVALUE', 4, TextAlign.right),
+          cell('P&L\nP&L %', 4, TextAlign.right),
         ],
       ),
     );
